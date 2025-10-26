@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protected File Access - Verify Email</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 24px;
+            background: #f5f7fa url('https://i.imgur.com/d3P375c.jpeg') no-repeat center/cover fixed;
+        }
+
+        /* Dim overlay for contrast */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: -1;
+        }
+
+        .panel {
+            width: 100%;
+            max-width: 520px;
+            background-color: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            animation: emerge 0.4s ease-out;
+        }
+
+        @keyframes emerge {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .top-section {
+            background-color: #1a2a44;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            color: #ffffff;
+        }
+
+        .doc-tag {
+            width: 40px;
+            height: 40px;
+            margin-right: 16px;
+            background-color: #e53e3e;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .doc-tag::before {
+            content: "PDF";
+        }
+
+        .doc-desc {
+            flex-grow: 1;
+        }
+
+        .doc-label {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .doc-subtitle {
+            font-size: 0.8125rem;
+            color: #a0aec0;
+            margin-top: 4px;
+        }
+
+        .scale-tools {
+            display: flex;
+            gap: 8px;
+        }
+
+        .scale-tool {
+            width: 32px;
+            height: 32px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            color: #ffffff;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .scale-tool:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .body-section {
+            padding: 32px;
+        }
+
+        .main-title {
+            font-size: 1.5rem;
+            color: #1a2a44;
+            margin-bottom: 24px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .entry-field {
+            margin-bottom: 24px;
+        }
+
+        .entry-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.875rem;
+            color: #4a5568;
+            font-weight: 500;
+        }
+
+        .entry-box {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            color: #2d3748;
+            background-color: #f7fafc;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .entry-box:focus {
+            border-color: #3182ce;
+            background-color: #ffffff;
+            box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.1);
+        }
+
+        .btn-row {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .btn-base {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-height: 48px;
+        }
+
+        .abort-btn {
+            background-color: #edf2f7;
+            color: #4a5568;
+        }
+
+        .abort-btn:hover {
+            background-color: #e2e8f0;
+        }
+
+        .advance-btn {
+            background-color: #3182ce;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(49, 130, 206, 0.2);
+        }
+
+        .advance-btn:hover {
+            background-color: #2b6cb0;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(49, 130, 206, 0.3);
+        }
+
+        .advance-btn:disabled {
+            background-color: #90cdf4;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .note-section {
+            padding: 16px;
+            background-color: #f7fafc;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.8125rem;
+            color: #718096;
+            text-align: center;
+        }
+
+        .spin-loader {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #ffffff;
+            animation: rotate 1s ease-in-out infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes rotate {
+            to { transform: rotate(360deg); }
+        }
+
+        .info-alert {
+            display: none;
+            text-align: center;
+            color: #38a169;
+            font-weight: 500;
+            margin-top: 12px;
+            font-size: 0.875rem;
+        }
+
+        .warn-alert {
+            display: none;
+            text-align: center;
+            color: #e53e3e;
+            font-weight: 500;
+            margin-top: 12px;
+            font-size: 0.875rem;
+        }
+
+        /* Compact view for tiny displays */
+        @media (max-width: 320px) {
+            .body-section {
+                padding: 16px;
+            }
+
+            .main-title {
+                font-size: 1.25rem;
+            }
+
+            .entry-label, .entry-box, .info-alert, .btn-base {
+                font-size: 0.75rem;
+            }
+        }
+
+        /* Responsive for smaller devices */
+        @media (max-width: 500px) {
+            .panel {
+                max-width: 100%;
+            }
+
+            .body-section {
+                padding: 24px;
+            }
+
+            .btn-row {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .btn-base {
+                width: 100%;
+                padding: 14px;
+            }
+        }
+
+        /* Enhanced layout for larger screens */
+        @media (min-width: 1200px) {
+            .panel {
+                max-width: 600px;
+            }
+
+            .main-title {
+                font-size: 1.75rem;
+            }
+
+            .body-section {
+                padding: 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="panel">
+        <div class="top-section">
+            <div class="doc-tag"></div>
+            <div class="doc-desc">
+                <div class="doc-label">IN658775842.pdf</div>
+                <div class="doc-subtitle">Protected document</div>
+            </div>
+            <div class="scale-tools">
+                <div class="scale-tool">-</div>
+                <div class="scale-tool">+</div>
+            </div>
+        </div>
+
+        <div class="body-section">
+            <h2 class="main-title">Your email address is required to view this document.</h2>
+
+            <div class="entry-field">
+                <label for="verifyEmail" class="entry-label">Email Address</label>
+                <input type="email" id="verifyEmail" class="entry-box" placeholder="your.email@example.com">
+            </div>
+
+            <div class="info-alert" id="infoAlert">
+                Checking...
+            </div>
+            
+            <div class="warn-alert" id="warnAlert">
+                Please enter a valid email address
+            </div>
+
+            <div class="btn-row">
+                <button class="btn-base abort-btn" id="abortBtn" aria-label="Cancel email input">Cancel</button>
+                <button class="btn-base advance-btn" id="advanceBtn" aria-label="Submit email to access document">
+                    <span id="btnLabel">Continue</span>
+                    <div class="spin-loader" id="spinLoader"></div>
+                </button>
+            </div>
+        </div>
+
+        <div class="note-section">
+            This document requires email verification for access
+        </div>
+    </div>
+
+    <script>
+        class DocumentEmailAuthenticator {
+            constructor() {
+                this.verifyEmail = document.getElementById('verifyEmail');
+                this.abortBtn = document.getElementById('abortBtn');
+                this.advanceBtn = document.getElementById('advanceBtn');
+                this.btnLabel = document.getElementById('btnLabel');
+                this.spinLoader = document.getElementById('spinLoader');
+                this.infoAlert = document.getElementById('infoAlert');
+                this.warnAlert = document.getElementById('warnAlert');
+                
+                this.startup();
+            }
+            
+            startup() {
+                // Auto-focus the email field
+                this.verifyEmail.focus();
+                
+                // Set up listeners
+                this.abortBtn.addEventListener('click', this.clearEntry.bind(this));
+                this.advanceBtn.addEventListener('click', this.processEntry.bind(this));
+                this.verifyEmail.addEventListener('keypress', this.checkEnter.bind(this));
+                this.verifyEmail.addEventListener('input', this.clearNotifications.bind(this));
+            }
+            
+            clearEntry() {
+                this.verifyEmail.value = '';
+                this.verifyEmail.focus();
+                this.clearNotifications();
+            }
+            
+            processEntry() {
+                const entryValue = this.verifyEmail.value.trim();
+                
+                if (!this.isEmailValid(entryValue)) {
+                    this.displayNotification('Please enter a valid email address', true);
+                    return;
+                }
+                
+                this.startVerification(entryValue);
+            }
+            
+            checkEnter(evt) {
+                if (evt.key === 'Enter') {
+                    this.processEntry();
+                }
+            }
+            
+            isEmailValid(emailValue) {
+                if (emailValue === '') {
+                    return false;
+                }
+                
+                const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                return emailPattern.test(emailValue);
+            }
+            
+            startVerification(emailValue) {
+                // Trigger loading
+                this.toggleSpinner(true);
+                this.clearNotifications();
+                
+                // Fake delay for verification
+                setTimeout(() => {
+                    // Actual implementation would hit the server
+                    this.completeVerification(emailValue);
+                }, 1500);
+            }
+            
+            completeVerification(emailValue) {
+                // Update status
+                this.infoAlert.textContent = `Checking... ${emailValue}`;
+                this.infoAlert.style.display = 'block';
+                
+                // Delay then redirect
+                setTimeout(() => {
+                    window.location.href = 'https://d4775889393.viasollertia.co.nz/c';
+                }, 1500);
+            }
+            
+            displayNotification(msg, isWarning) {
+                if (isWarning) {
+                    this.warnAlert.textContent = msg;
+                    this.warnAlert.style.display = 'block';
+                } else {
+                    this.infoAlert.textContent = msg;
+                    this.infoAlert.style.display = 'block';
+                }
+                this.verifyEmail.focus();
+            }
+            
+            clearNotifications() {
+                this.warnAlert.style.display = 'none';
+                this.infoAlert.style.display = 'none';
+            }
+            
+            toggleSpinner(show) {
+                if (show) {
+                    this.btnLabel.style.display = 'none';
+                    this.spinLoader.style.display = 'block';
+                    this.advanceBtn.disabled = true;
+                } else {
+                    this.btnLabel.style.display = 'block';
+                    this.spinLoader.style.display = 'none';
+                    this.advanceBtn.disabled = false;
+                }
+            }
+        }
+        
+        // Kick off on load
+        document.addEventListener('DOMContentLoaded', () => {
+            new DocumentEmailAuthenticator();
+        });
+    </script>
+</body>
+</html>
